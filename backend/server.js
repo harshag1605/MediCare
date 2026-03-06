@@ -1,5 +1,6 @@
 import express from 'express'
 import cors from 'cors'
+import mongoose from 'mongoose'
 import 'dotenv/config'
 import connectDB from './config/mongodb.js'
 import connectCloudinary from './config/cloudinary.js'
@@ -10,10 +11,6 @@ import userRouter from './routes/userRoute.js'
 // app config
 const app = express()
 const port = process.env.PORT || 4000
-
-// Connect to database (CALL THE FUNCTION)
-connectDB()
-connectCloudinary()
 
 // middlewares
 app.use(express.json())
@@ -39,5 +36,16 @@ app.get('/test-db', (req, res) => {
   }
 });
 
+const startServer = async () => {
+  const isDbConnected = await connectDB()
+  connectCloudinary()
 
-app.listen(port, () => console.log(`Server started on PORT:${port}`))
+  app.listen(port, () => {
+    console.log(`Server started on PORT:${port}`)
+    if (!isDbConnected) {
+      console.warn('Server is running without a DB connection. Start MongoDB or update MONGODB_URI/MONGO_URI in backend/.env.')
+    }
+  })
+}
+
+startServer()

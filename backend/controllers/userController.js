@@ -1,5 +1,6 @@
 import validator from 'validator'
 import bcrypt from 'bcrypt'
+import mongoose from 'mongoose'
 import userModel from "../models/userModel.js";
 import doctorModel from "../models/doctorModel.js";
 import appointmentModel from "../models/appointmentModel.js";
@@ -14,6 +15,13 @@ const registerUser = async (req, res) => {
 
     try {
         const { name, email, password } = req.body;
+
+        if (mongoose.connection.readyState !== 1) {
+            return res.status(503).json({
+                success: false,
+                message: 'Database is not connected. Please try again in a moment.'
+            })
+        }
 
         // checking for all data to register user
         if (!name || !email || !password) {
@@ -40,6 +48,11 @@ const registerUser = async (req, res) => {
             password: hashedPassword,
         }
 
+        const existingUser = await userModel.findOne({ email })
+        if (existingUser) {
+            return res.json({ success: false, message: 'User already exists. Please log in.' })
+        }
+
         const newUser = new userModel(userData)
         const user = await newUser.save()
         const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET)
@@ -48,6 +61,9 @@ const registerUser = async (req, res) => {
 
     } catch (error) {
         console.log(error)
+        if (error?.code === 11000) {
+            return res.json({ success: false, message: 'User already exists. Please log in.' })
+        }
         res.json({ success: false, message: error.message })
     }
 }
